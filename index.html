@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>TERMINAL MIA_OS v5.0 - ULTIMATE</title>
+    <style>
+        :root {
+            --neon: #00ff41;
+            --error: #ff3131;
+            --glow: 0 0 10px #00ff41, 0 0 20px #00ff41;
+        }
+
+        body { 
+            background: #000; color: var(--neon); 
+            font-family: 'Courier New', monospace; 
+            margin: 0; overflow: hidden; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        #matrix-bg { position: fixed; top: 0; left: 0; z-index: -1; opacity: 0.15; }
+
+        #terminal { 
+            width: 90%; max-width: 800px; min-height: 550px;
+            background: rgba(0, 5, 0, 0.9);
+            border: 2px solid var(--neon); border-radius: 10px;
+            padding: 30px; box-shadow: var(--glow);
+            position: relative; backdrop-filter: blur(10px);
+            transition: transform 0.1s;
+        }
+
+        /* Animation d'erreur */
+        .shake { animation: shake 0.4s; border-color: var(--error) !important; box-shadow: 0 0 20px var(--error) !important; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .screen { display: none; flex-direction: column; }
+        .active { display: flex; }
+
+        h3, h2 { text-shadow: var(--glow); text-align: center; text-transform: uppercase; min-height: 1.2em; }
+        
+        .tile { 
+            width: 50px; height: 50px; border: 1px solid var(--neon);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.8rem; font-weight: bold; border-radius: 4px;
+            transition: transform 0.6s, background 0.3s;
+            transform-style: preserve-3d;
+        }
+        .flip { transform: rotateX(180deg); }
+
+        .correct { background: var(--neon) !important; color: black; box-shadow: var(--glow); }
+        .present { background: #ffcc00 !important; color: black; box-shadow: 0 0 10px #ffcc00; }
+        .absent { background: #333 !important; color: #666; }
+
+        input { 
+            background: black; border: 1px solid var(--neon); color: var(--neon);
+            padding: 15px; width: 60%; margin: 20px auto; text-align: center;
+            font-size: 1.2rem; box-shadow: inset 0 0 5px var(--neon); outline: none;
+        }
+
+        .btn {
+            background: transparent; color: var(--neon); border: 2px solid var(--neon);
+            padding: 10px 30px; cursor: pointer; font-weight: bold; margin: 10px auto;
+            text-shadow: var(--glow); box-shadow: var(--glow); transition: 0.3s;
+        }
+        .btn:hover { background: var(--neon); color: black; }
+
+        #final-img {
+            max-width: 100%; max-height: 380px; border: 3px solid var(--neon);
+            box-shadow: var(--glow); border-radius: 10px; margin: 20px auto;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="matrix-bg"></canvas>
+
+<div id="terminal">
+    <div id="step1" class="screen active">
+        <h3 id="type-1"></h3>
+        <div id="wordle-grid" style="display: grid; grid-template-rows: repeat(5, 1fr); gap: 10px; margin: 20px auto; width: 170px;"></div>
+        <input type="text" id="wordle-input" maxlength="3" placeholder="..." autocomplete="off" autofocus>
+    </div>
+
+    <div id="step2" class="screen">
+        <h3 id="type-2"></h3>
+        <h2 style="font-size: 3rem; letter-spacing: 15px;">QRUD&OLOL</h2>
+        <input type="text" id="input2" placeholder="TRADUCTION..." autocomplete="off">
+        <button class="btn" onclick="validateStep2()">DECRYPT</button>
+    </div>
+
+    <div id="step3" class="screen">
+        <h3 id="type-3"></h3>
+        <h1 id="secure-code" style="font-size: 4rem; text-align: center;"></h1>
+        <input type="text" id="input3" placeholder="RE-ENTER..." autocomplete="off">
+        <button class="btn" onclick="validateStep3()">INJECT</button>
+    </div>
+
+    <div id="step4" class="screen">
+        <h3 id="type-4"></h3>
+        <div style="text-align: center;">
+            <img id="final-img" src="https://imgg.fr/r/r2eeiZy8.png" alt="CADEAU MIA">
+            <h2 style="font-size: 1rem;">[ DOSSIER_CADEAU_POUR_MIA_DEVERROUILLE ]</h2>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- MATRIX BACKGROUND ---
+    const canvas = document.getElementById('matrix-bg');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const fontSize = 16;
+    const drops = Array(Math.floor(canvas.width / fontSize)).fill(1);
+
+    function drawMatrix() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.05)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#00ff41"; ctx.font = fontSize + "px monospace";
+        drops.forEach((y, i) => {
+            const text = letters[Math.floor(Math.random() * letters.length)];
+            ctx.fillText(text, i * fontSize, y * fontSize);
+            if (y * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+        });
+    }
+    setInterval(drawMatrix, 50);
+
+    // --- TYPEWRITER EFFECT ---
+    function typeWriter(id, text, speed = 50) {
+        let i = 0;
+        const el = document.getElementById(id);
+        el.innerText = "";
+        function type() {
+            if (i < text.length) {
+                el.innerText += text.charAt(i); i++; setTimeout(type, speed);
+            }
+        }
+        type();
+    }
+    typeWriter("type-1", "> AUTH_REQUIRED: IDENTIFIER LE CODE (3 LETTRES)");
+
+    // --- LOGIQUE JEU ---
+    const TARGET = "BOB";
+    let curRow = 0;
+    const grid = document.getElementById('wordle-grid');
+    for(let i=0; i<5; i++) {
+        let r = document.createElement('div'); r.style.display='grid'; r.style.gridTemplateColumns='repeat(3,1fr)'; r.style.gap='10px';
+        for(let j=0; j<3; j++) { let t = document.createElement('div'); t.className='tile'; t.id=`t-${i}-${j}`; r.appendChild(t); }
+        grid.appendChild(r);
+    }
+
+    function triggerError() {
+        const term = document.getElementById('terminal');
+        term.classList.add('shake');
+        setTimeout(() => term.classList.remove('shake'), 400);
+    }
+
+    // STEP 1 : WORDLE
+    document.getElementById('wordle-input').onkeypress = (e) => {
+        if(e.key === 'Enter') {
+            let g = e.target.value.toUpperCase().trim();
+            if(g.length !== 3) return;
+            for(let i=0; i<3; i++) {
+                let t = document.getElementById(`t-${curRow}-${i}`);
+                t.innerText = g[i];
+                setTimeout(() => {
+                    if(g[i] === TARGET[i]) t.classList.add('correct');
+                    else if(TARGET.includes(g[i])) t.classList.add('present');
+                    else t.classList.add('absent');
+                }, i * 100);
+            }
+            if(g === TARGET) setTimeout(() => { next(2); typeWriter("type-2", "> DECRYPT_STREAM: ANALYSE DES CARACTERES..."); }, 800);
+            else { curRow++; e.target.value = ""; if(curRow>=5) location.reload(); triggerError(); }
+        }
+    }
+
+    // STEP 2 : DECRYPT
+    document.getElementById('input2').onkeypress = (e) => { if(e.key === 'Enter') validateStep2(); };
+    function validateStep2() {
+        if(document.getElementById('input2').value.toUpperCase().trim() === "NORA&LILI") {
+            next(3); 
+            typeWriter("type-3", "> VOLATILE_KEY: INJECTION_SEQUENTIELLE...");
+            startS3();
+        } else { triggerError(); }
+    }
+
+    // STEP 3 : VOLATILE
+    let code = "";
+    document.getElementById('input3').onkeypress = (e) => { if(e.key === 'Enter') validateStep3(); };
+    function startS3() {
+        code = Math.floor(1000 + Math.random()*8999).toString();
+        document.getElementById('secure-code').innerText = code;
+        setTimeout(() => document.getElementById('secure-code').innerText = "****", 1200);
+    }
+    function validateStep3() {
+        if(document.getElementById('input3').value.trim() === code) {
+            next(4);
+            typeWriter("type-4", "> ACCESS_GRANTED_AGENT_MIA: TELECHARGEMENT...");
+        } else { triggerError(); }
+    }
+
+    function next(n) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const nextScreen = document.getElementById('step' + n);
+        nextScreen.classList.add('active');
+        const input = nextScreen.querySelector('input');
+        if(input) input.focus();
+    }
+</script>
+</body>
+</html>
